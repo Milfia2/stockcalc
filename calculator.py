@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 class CalcInput:
     """calc 指令的輸入參數（v1.0 介面，v2.0 不變）。"""
     ticker: str
-    shares: int
+    shares: float
     buy_price_usd: float
     buy_rate: float
     sell_price_usd: float
@@ -37,7 +37,7 @@ class CalcInput:
 class BreakevenInput:
     """breakeven 指令的輸入參數（v1.0 介面，v2.0 不變）。"""
     ticker: str
-    shares: int
+    shares: float
     buy_price_usd: float
     buy_rate: float
     sell_rate: float
@@ -48,7 +48,7 @@ class BreakevenInput:
 class CalcResult:
     """損益試算結果（v1.0 介面，v2.0 不變）。"""
     ticker: str
-    shares: int
+    shares: float
     buy_price_usd: float
     buy_fee_usd: float
     buy_rate: float
@@ -70,7 +70,7 @@ class CalcResult:
 class BreakevenResult:
     """損益平衡點計算結果（v1.0 介面，v2.0 不變）。"""
     ticker: str
-    shares: int
+    shares: float
     buy_price_usd: float
     buy_rate: float
     sell_rate: float
@@ -88,7 +88,7 @@ class BreakevenResult:
 @dataclass
 class LotInfo:
     """單批買入資訊（用於多筆買入模式）。"""
-    shares: int
+    shares: float
     buy_price_usd: float
     buy_rate: float
     note: str = ""
@@ -98,7 +98,7 @@ class LotInfo:
 class WeightedAvgResult:
     """加權平均成本計算結果。"""
     ticker: str
-    total_shares: int
+    total_shares: float
     avg_buy_price_usd: float       # 加權平均買入價（USD）
     avg_buy_rate: float            # 加權平均買入匯率（按台幣成本加權）
     total_cost_twd: float          # 所有批次的買入總成本（含手續費，TWD）
@@ -121,7 +121,7 @@ class ScenarioRow:
 class ScenarioResult:
     """多情境損益比較結果。"""
     ticker: str
-    shares: int
+    shares: float
     buy_price_usd: float           # （加權）平均買入價
     buy_rate: float
     sell_rate: float
@@ -278,7 +278,7 @@ def calc_weighted_avg(ticker: str, lots: list[LotInfo], fee_rate: float = 0.0014
 
 def calc_scenario(
     ticker: str,
-    shares: int,
+    shares: float,
     buy_price_usd: float,
     buy_rate: float,
     sell_prices: list[float],

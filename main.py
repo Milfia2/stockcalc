@@ -120,7 +120,7 @@ def cmd_rate(from_currency: str, to_currency: str):
 
 @cli.command("calc")
 @click.option("--ticker",      required=True,                                  help="美股代號")
-@click.option("--shares",      default=None, type=int,                         help="持股股數（直接模式必填）")
+@click.option("--shares",      default=None, type=float,                         help="持股股數（直接模式必填）")
 @click.option("--buy-price",   default=None, type=float,                       help="買入價 USD（直接模式必填）")
 @click.option("--buy-rate",    default=None, type=float,                       help="買入匯率（直接模式必填）")
 @click.option("--sell-price",  default=None, type=float,                       help="賣出價 USD（單一情境）")
@@ -130,7 +130,7 @@ def cmd_rate(from_currency: str, to_currency: str):
 @click.option("--tax-rate",    default=0.0,   show_default=True, type=float,   help="交易稅率（美股預設 0）")
 def cmd_calc(
     ticker: str,
-    shares: int | None,
+    shares: float | None,
     buy_price: float | None,
     buy_rate: float | None,
     sell_price: float | None,
@@ -236,14 +236,14 @@ def cmd_calc(
 
 @cli.command("breakeven")
 @click.option("--ticker",    required=True,                                   help="美股代號")
-@click.option("--shares",    required=True, type=int,                         help="持股股數")
+@click.option("--shares",    required=True, type=float,                         help="持股股數")
 @click.option("--buy-price", required=True, type=float,                       help="買入價（USD）")
 @click.option("--buy-rate",  required=True, type=float,                       help="買入時 USD/TWD 匯率")
 @click.option("--sell-rate", default=None,  type=float,                       help="預期賣出匯率（預設同買入匯率）")
 @click.option("--fee-rate",  default=0.001425, show_default=True, type=float, help="手續費率")
 def cmd_breakeven(
     ticker: str,
-    shares: int,
+    shares: float,
     buy_price: float,
     buy_rate: float,
     sell_rate: float | None,
@@ -288,7 +288,7 @@ def position_group():
 @click.option("--buy-price", required=True, type=float,  help="買入價（USD）")
 @click.option("--buy-rate",  required=True, type=float,  help="買入時 USD/TWD 匯率")
 @click.option("--note",      default="",                 help="備註（選填，例如：逢低加碼）")
-def position_add_cmd(ticker: str, shares: int, buy_price: float, buy_rate: float, note: str):
+def position_add_cmd(ticker: str, shares: float, buy_price: float, buy_rate: float, note: str):
     """新增一筆買入持倉紀錄。"""
     ticker = ticker.upper()
     try:
@@ -331,7 +331,7 @@ def position_delete_cmd(record_id: int):
 # ---------------------------------------------------------------------------
 
 def _validate_direct_inputs(
-    shares: int,
+    shares: float,
     buy_price: float,
     buy_rate: float,
     fee_rate: float,
@@ -339,7 +339,7 @@ def _validate_direct_inputs(
 ) -> list[str]:
     errors: list[str] = []
     if shares <= 0:
-        errors.append("--shares must be a positive integer.")
+        errors.append("--shares must be a positive number.")
     if buy_price <= 0:
         errors.append("--buy-price must be a positive number.")
     if buy_rate <= 0:
@@ -352,14 +352,14 @@ def _validate_direct_inputs(
 
 
 def _validate_breakeven_inputs(
-    shares: int,
+    shares: float,
     buy_price: float,
     buy_rate: float,
     fee_rate: float,
 ) -> list[str]:
     errors: list[str] = []
     if shares <= 0:
-        errors.append("--shares must be a positive integer.")
+        errors.append("--shares must be a positive number.")
     if buy_price <= 0:
         errors.append("--buy-price must be a positive number.")
     if buy_rate <= 0:

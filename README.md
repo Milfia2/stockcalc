@@ -74,7 +74,7 @@ Updated: 2026-03-13 10:32:00 UTC
 ```
 python main.py calc \
   --ticker <TICKER> \
-  --shares <INT> \
+  --shares <FLOAT> \
   --buy-price <FLOAT> \
   --buy-rate <FLOAT> \
   --sell-price <FLOAT> \
