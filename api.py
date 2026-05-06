@@ -256,3 +256,99 @@ def _raise_network_error(exc: Exception) -> None:
 def _now_iso() -> str:
     """回傳目前 UTC 時間的 ISO 8601 字串。"""
     return datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+
+def fetch_fundamental_data(ticker: str) -> dict:
+    """
+    從 Yahoo Finance 抓取基本面資料，供目標價 (Target Price) 計算模型使用。
+    包含 EPS, P/E, P/B, Book Value 以及推算的成長率。
+    """
+    try:
+        tk = yf.Ticker(ticker)
+        info = tk.info
+        
+        # 確保有抓到現價
+        current_price = info.get("currentPrice") or info.get("regularMarketPrice", 0.0)
+        
+        # 優先使用預估值 (Forward)，若無則使用歷史值 (Trailing)
+        forward_eps = info.get("forwardEps")
+        if forward_eps is not None:
+            eps = forward_eps
+            eps_type = "預估 (Forward)"
+        else:
+            eps = info.get("trailingEps", 0.0)
+            eps_type = "歷史 (Trailing)"
+
+        # --- 判斷 P/E 來源 ---
+        forward_pe = info.get("forwardPE")
+        if forward_pe is not None:
+            pe_ratio = forward_pe
+            pe_type = "預估 (Forward)"
+        else:
+            pe_ratio = info.get("trailingPE", 0.0)
+            pe_type = "歷史 (Trailing)"
+        
+        # 抓取 PEG 與推算成長率 (Growth Rate)
+        peg_ratio = info.get("pegRatio", 0.0)
+        growth_rate = 0.0
+        if peg_ratio and peg_ratio > 0 and pe_ratio > 0:
+            # 反推盈餘成長率 (G) = P/E / PEG
+            growth_rate = pe_ratio / peg_ratio
+
+        return {
+            "ticker": ticker,
+            "current_price": current_price,
+            "eps": eps,
+            "eps_type": eps_type,      
+            "pe_ratio": pe_ratio,
+            "pe_type": pe_type,
+            "growth_rate": growth_rate,
+            "book_value": info.get("bookValue", 0.0),
+            "pb_ratio": info.get("priceToBook", 0.0),
+        }
+    except Exception as e:
+        raise ApiError(f"無法獲取 {ticker} 的基本面資料: {str(e)}")
+
+def fetch_historical_closes(ticker: str, period: str = "6mo") -> list[float]:
+    """
+    從 Yahoo Finance 獲取歷史收盤價，供技術指標 (MA, 布林通道) 計算使用。
+    預設抓取半年 (6mo) 資料以確保 MA60 能夠順利計算。
+    """
+    try:
+        tk = yf.Ticker(ticker)
+        # 抓取日線歷史資料
+        hist = tk.history(period=period, interval="1d")
+        
+        if hist.empty:
+            return []
+            
+        # 回傳單純的收盤價 List，並確保數值為 float
+        return [float(x) for x in hist['Close'].tolist()]
+    except Exception as e:
+        raise ApiError(f"無法獲取 {ticker} 的歷史價格: {str(e)}")
+
+
+def fetch_market_macro_data():
+    """獲取大盤宏觀指標：VIX、SPY 動能等"""
+    try:
+        # 1. 波動率指數 (VIX)
+        vix_ticker = yf.Ticker("^VIX")
+        vix_price = vix_ticker.history(period="1d")["Close"].iloc[-1]
+        
+        # 2. 標普 500 (SPY) 用於計算趨勢與廣度模擬
+        spy = yf.Ticker("SPY")
+        hist = spy.history(period="200d")
+        current_spy = hist["Close"].iloc[-1]
+        ma200 = hist["Close"].mean()
+        ma50 = hist["Close"].tail(50).mean()
+        
+        # 簡單動能指標
+        momentum = ((current_spy / ma200) - 1) * 100
+        
+        return {
+            "vix": round(vix_price, 2),
+            "spy_price": round(current_spy, 2),
+            "momentum": round(momentum, 2),
+            "is_bull": current_spy > ma50 > ma200
+        }
+    except Exception as e:
+        raise ApiError(f"市場數據抓取失敗: {str(e)}")
